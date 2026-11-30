@@ -3,3 +3,6 @@ __pycache__/
 .env
 blinkit_*.csv
 temp_archive/
+.venv/
+cleaned/
+*.log
