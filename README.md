@@ -42,7 +42,16 @@ In the hyper-competitive quick commerce sector (10–15 minute delivery promises
 
 ---
 
-## 6. Data Architecture (Star Schema)
+## 6. Data Architecture (Star Schema & Pipeline)
+
+```mermaid
+flowchart LR
+    A["Raw 8 CSVs\n(103,341 rows)"] --> B["Python ETL\n(process_blinkit_data.py)"]
+    B --> C["MySQL 8.0 Schema\n(blinkit_queries.sql)"]
+    B --> D["Power BI Star Schema\n(Blinkit Sales Analytics.pbix)"]
+    E["Canvas Generator\n(generate_blinkit_bg.py)"] --> D
+```
+
 ```
                           ┌────────────────────────┐
                           │       Customers        │
@@ -98,6 +107,21 @@ The dashboard [Blinkit Sales Analytics.pbix](Blinkit%20Sales%20Analytics.pbix) c
 2. **Product Analysis:** Category revenue breakdown, top brands treemap, and profit margin vs sales volume matrix.
 3. **Delivery & Feedback:** On-time fulfillment %, delay driver analysis, CSAT by customer segment, and review categories.
 4. **Revenue & Marketing:** Channel spend vs attributed revenue, campaign ROAS comparison, and impression-to-conversion funnel.
+
+```text
++-------------------------------------------------------------------------+
+| [BLINKIT]  EXECUTIVE ANALYTICS DASHBOARD        [Date] [City] [Segment] |
++------------+------------------------------------------------------------+
+|  Nav Rail  |  [Rev: ₹4.97M]  [Orders: 5,000]  [AOV: ₹994]  [OnTime: 69%] |
+|  --------  +------------------------------------------------------------+
+|  Overview  |  Monthly Revenue Trend (Line)   |  Category Margin (Bar)   |
+|  Products  |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  |  [|||||||||  ] Snacks    |
+|  Delivery  |  / \    /\      /\              |  [|||||||    ] Dairy     |
+|  Marketing | /   \__/  \____/  \___          |  [|||||      ] Bakery    |
+|            +------------------------------------------------------------+
+|  [Theme]   |  On-Time vs Late CSAT (4.45 vs 1.85) | Channel ROAS (1.97x)|
++------------+------------------------------------------------------------+
+```
 
 ---
 
