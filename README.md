@@ -28,16 +28,16 @@ In the hyper-competitive quick commerce sector (10–15 minute delivery promises
 ## 4. Dataset Description
 * **Source:** [Kaggle - Blinkit Sales Dataset](https://www.kaggle.com/datasets/akxiit/blinkit-sales-dataset)
 * **Tables:** 8 Normalized CSV Files (`Customers`, `Orders`, `OrderItems`, `Products`, `Delivery`, `Feedback`, `Marketing`, `Inventory`) + 2 Excel Icon Lookup Tables.
-* **Total Records:** 98,000+ rows across all operational entities.
+* **Total Records:** 103,341 rows across all operational entities (75,173 Inventory, 5,400 Marketing, 5,000 Orders, 5,000 OrderItems, 5,000 Delivery, 5,000 Feedback, 2,500 Customers, 268 Products).
 * **Timeframe:** Multi-month operational log across dark store fulfillment hubs.
 
 ---
 
 ## 5. Tools & Technologies
 * **Power BI Desktop:** Multi-page dashboard, Star Schema relationship modeling, custom theme JSON.
-* **DAX:** 13+ advanced measures (`SUMX`, `DIVIDE`, `CALCULATE`, `FILTER`).
-* **Python (Pandas, Pillow):** Multi-table data cleaning pipeline and custom 1080p canvas background generation.
-* **SQL (ANSI SQL / MySQL):** Relational schema DDL, KPI validation queries, and channel attribution logic.
+* **DAX:** 9 documented measures (`DIVIDE`, `CALCULATE`, `COUNTROWS`, `DISTINCTCOUNT`, `AVERAGE`, `SUM`) — see [Documentation/DAX_Measures.md](Documentation/DAX_Measures.md).
+* **Python 3.12 (Pandas, Pillow):** Multi-table data cleaning pipeline and custom 1080p canvas background generation.
+* **SQL (MySQL 8.0):** Relational schema DDL with foreign keys and indexes, KPI validation queries, and channel attribution logic.
 * **Excel:** Category and rating visual iconography lookup tables.
 
 ---
@@ -60,30 +60,35 @@ In the hyper-competitive quick commerce sector (10–15 minute delivery promises
 │   OrderItems    │                 │       Feedback         │
 └─────────────────┘                 └────────────────────────┘
 ```
+`Marketing` and `Inventory` are standalone tables in the model: Marketing is
+analyzed by campaign/channel/date, and Inventory by product/date — neither
+joins directly to Orders.
 
 ---
 
 ## 7. Data Cleaning Methodology
 Data processing is automated via [process_blinkit_data.py](process_blinkit_data.py):
 1. **String Normalization:** Stripped carriage returns (`\r`), newlines (`\n`), and extraneous whitespace from all text attributes.
-2. **Date Standardization:** Converted heterogeneous date formats (`DD-MM-YYYY` and `YYYY-MM-DD HH:MM:SS`) to standard ISO timestamps.
+2. **Date Standardization:** Converted heterogeneous date formats (`DD-MM-YYYY` and `YYYY-MM-DD HH:MM:SS`) to standard ISO timestamps; values that cannot be parsed are counted in the run summary instead of failing silently.
 3. **Missing Value Imputation:** Imputed missing values in `reasons_if_delayed` with `'On Time'` to prevent reporting biases.
-4. **Relational Integrity:** Verified zero orphan order items or missing product IDs.
+4. **Duplicate Removal:** Exact duplicate rows are dropped and the count is reported per file.
+5. **Schema Validation:** Each raw file is checked against its expected columns before any transformation runs, so a renamed or missing column fails fast with a clear error.
+6. **Relational Integrity:** After processing, the pipeline reports orphan order items, orders referencing unknown customers, and order items referencing unknown products.
 
 ---
 
 ## 8. SQL Analysis
-The project includes a complete production-grade SQL script in [blinkit_queries.sql](blinkit_queries.sql) containing:
-* Database DDL table definitions and primary key constraints.
+The project includes a production-grade SQL script in [blinkit_queries.sql](blinkit_queries.sql) containing:
+* Database DDL table definitions with primary keys, foreign key constraints, and indexes on join/filter columns.
 * KPI validation queries (Gross Revenue, AOV, Delivery Punctuality Rate).
-* Category profitability rankings and warehouse damage rates.
-* Marketing channel ROAS calculations and sentiment distribution.
+* Category profitability rankings and warehouse damage rates (divide-by-zero guarded with `NULLIF`).
+* Marketing channel ROAS calculations and sentiment distribution (via a CTE, scanned once).
 
 ---
 
 ## 9. Python Implementation
-* **[process_blinkit_data.py](process_blinkit_data.py):** Automated multi-table ETL pipeline.
-* **[generate_blinkit_bg.py](generate_blinkit_bg.py):** Generates 1920x1080 dark charcoal canvas with Blinkit neon green divider accents.
+* **[process_blinkit_data.py](process_blinkit_data.py):** Automated multi-table ETL pipeline. Run `python process_blinkit_data.py --help` for the `--input-dir` / `--output-dir` options.
+* **[generate_blinkit_bg.py](generate_blinkit_bg.py):** Generates 1920x1080 dark charcoal canvas with Blinkit neon green divider accents (`--output`, `--width`, `--height`, `--sidebar-width` options).
 
 ---
 
@@ -136,15 +141,20 @@ Dashboard preview assets are located in the [Screenshots/](Screenshots/) directo
 
 ## 15. Project Folder Structure
 ```
-Blinkit Grocery Analytics/
+Blinkit-Grocery-Analytics/
 │
 ├── Blinkit Sales Analytics.pbix         # Interactive Power BI report
 ├── Blinkit_Theme.json                   # Custom visual palette theme
 ├── Blinkit_Background.png               # High-res canvas background
-├── blinkit_queries.sql                  # Comprehensive SQL query suite
+├── blinkit_queries.sql                  # SQL schema, KPI + analysis queries
 ├── process_blinkit_data.py              # Automated data cleaning pipeline
 ├── generate_blinkit_bg.py               # Background generation script
-├── requirements.txt                     # Python dependencies
+├── requirements.txt                     # Pinned Python dependencies
+├── LICENSE                              # MIT license
+├── .github/workflows/ci.yml             # Compile + test workflow
+├── tests/                               # unittest suite (tiny fixtures)
+│   ├── test_etl.py                      # ETL cleaning/validation tests
+│   └── test_sql.py                      # Static SQL structure checks
 ├── Customers.csv                        # Cleaned Customers entity
 ├── Orders.csv                           # Cleaned Orders fact table
 ├── OrderItems.csv                       # Order line item junction table
@@ -153,8 +163,12 @@ Blinkit Grocery Analytics/
 ├── Feedback.csv                         # Customer reviews & CSAT ratings
 ├── Marketing.csv                        # Paid campaign performance
 ├── Inventory.csv                        # Stock levels & damaged units
+├── Category_Icons.xlsx                  # Category icon lookup table
+├── Rating_Icon.xlsx                     # Rating icon lookup table
+├── blinkit_logo.png                     # Brand asset
+├── blinkit_delivery_bag.png             # Brand asset
 ├── Documentation/
-│   ├── DAX_Measures.md                  # Comprehensive DAX catalog
+│   ├── DAX_Measures.md                  # DAX measure catalog (9 measures)
 │   └── Blinkit_Analytics_Insights.md    # Analytical business findings
 └── Screenshots/
     └── 01_dashboard_canvas_theme.png    # Dashboard canvas preview
@@ -165,10 +179,10 @@ Blinkit Grocery Analytics/
 ## 16. Installation Instructions
 ```bash
 # Clone the repository
-git clone https://github.com/VIKRAM-1318/Data-Analyst-Portfolio.git
-cd "Data-Analyst-Portfolio/Blinkit Grocery Analytics"
+git clone https://github.com/VIKRAM-1318/Blinkit-Grocery-Analytics.git
+cd Blinkit-Grocery-Analytics
 
-# Install required Python dependencies
+# Install required Python dependencies (pinned versions)
 pip install -r requirements.txt
 ```
 
@@ -176,8 +190,12 @@ pip install -r requirements.txt
 
 ## 17. Execution Instructions
 ```bash
-# Execute data cleaning pipeline:
+# Execute data cleaning pipeline (reads raw blinkit_*.csv from the
+# current directory, writes cleaned CSVs next to them):
 python process_blinkit_data.py
+
+# Keep cleaned output separate from the raw downloads:
+python process_blinkit_data.py --input-dir raw --output-dir cleaned
 
 # Regenerate dark-mode canvas background:
 python generate_blinkit_bg.py
@@ -186,17 +204,34 @@ python generate_blinkit_bg.py
 ---
 
 ## 18. Dataset Download Instructions
-Raw files can be re-acquired from [Kaggle - Blinkit Sales Dataset](https://www.kaggle.com/datasets/akxiit/blinkit-sales-dataset). Place the raw CSVs into this folder and execute `python process_blinkit_data.py`.
+Raw files can be re-acquired from [Kaggle - Blinkit Sales Dataset](https://www.kaggle.com/datasets/akxiit/blinkit-sales-dataset). Place the raw CSVs into this folder (or a `raw/` folder) and execute `python process_blinkit_data.py`. Raw `blinkit_*.csv` downloads are git-ignored; only the cleaned CSVs are committed.
 
 ---
 
-## 19. Limitations & Future Work
+## 19. Testing
+```bash
+# Compile-check both scripts
+python -m py_compile process_blinkit_data.py generate_blinkit_bg.py
+
+# Run the test suite (tiny fixtures; no real data files needed)
+python -m unittest discover -s tests -v
+```
+The suite covers ETL text/date cleaning, duplicate removal, schema
+validation, referential-integrity checks, an end-to-end 8-file pipeline run,
+and static checks on `blinkit_queries.sql` (tables, foreign keys, indexes,
+`NULLIF` guards). CI runs the same commands on every push
+(`.github/workflows/ci.yml`).
+
+---
+
+## 20. Limitations & Future Work
 * **Geospatial Route Data:** Dataset lacks live GPS coordinates for route latency optimization.
+* **KPI verification:** The KPI values in §12 come from the Power BI model and the DAX catalog; the SQL queries in `blinkit_queries.sql` reproduce them, but they have not been re-run against a live MySQL instance in this environment.
 * **Future Work:** Integrate real-time weather and traffic telemetry to dynamically predict delivery SLA times.
 
 ---
 
-## 20. Contact & Maintainer
+## 21. Contact & Maintainer
 * **Developer & Maintainer:** R Vikram
 * **GitHub:** [VIKRAM-1318 (R VIKRAM)](https://github.com/VIKRAM-1318)
 * **Email:** `rv367629@gmail.com`
